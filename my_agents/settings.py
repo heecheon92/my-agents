@@ -114,7 +114,7 @@ class Settings(BaseSettings):
         default=10.0, gt=0, le=30, validation_alias="MY_AGENTS_JEV_TIMEOUT_SECONDS"
     )
     openai_model: str = Field(
-        default="gpt-5.6-sol",
+        default="gpt-6.2-sol",
         min_length=1,
         validation_alias=AliasChoices("MY_AGENTS_OPENAI_MODEL"),
     )
@@ -164,7 +164,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("MY_AGENTS_DOCUMENT_WORKSPACE_ENABLED"),
     )
     document_workspace_model: str = Field(
-        default="gpt-5.6-sol",
+        default="gpt-6.2-sol",
         min_length=1,
         validation_alias=AliasChoices("MY_AGENTS_DOCUMENT_WORKSPACE_MODEL"),
     )

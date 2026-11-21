@@ -106,7 +106,7 @@ def model_supports_reasoning_mode(model: str) -> bool:
     normalized = model.strip().casefold()
     return any(
         normalized == family or normalized.startswith(f"{family}-")
-        for family in ("gpt-5.6", "gpt-6", "gpt-6.1-sol")
+        for family in ("gpt-5.6", "gpt-6", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra")
     )
 
 
@@ -115,7 +115,7 @@ def normalize_reasoning_effort(*, model: str, effort: ReasoningEffort) -> Reason
     normalized = model.strip().casefold()
     if effort in {"none", "minimal"} and any(
         normalized == family or normalized.startswith(f"{family}-")
-        for family in ("gpt-6.1-sol", "gpt-6-astra")
+        for family in ("gpt-6.1-sol", "gpt-6-astra", "gpt-6.2-sol", "gpt-6.2-astra")
     ):
         return "low"
     if effort == "minimal" and any(

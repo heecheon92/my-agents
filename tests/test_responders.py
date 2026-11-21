@@ -198,7 +198,9 @@ def test_openai_provider_keeps_reasoning_summary_separate_from_reply() -> None:
 
 
 def test_openai_provider_omits_summary_request_when_reasoning_is_off() -> None:
-    settings = Settings(_env_file=None, OPENAI_API_KEY="test-key")
+    settings = Settings(
+        _env_file=None, OPENAI_API_KEY="test-key", MY_AGENTS_OPENAI_MODEL="gpt-6-luna"
+    )
     chat_model = FakeChatModel()
     provider = OpenAIResponseProvider(settings=settings, chat_model=chat_model)
 
@@ -214,7 +216,16 @@ def test_openai_provider_omits_summary_request_when_reasoning_is_off() -> None:
 
 @pytest.mark.parametrize(
     "model_id",
-    ["gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-sol", "gpt-6-sol", "gpt-6.1-sol", "gpt-6-astra"],
+    [
+        "gpt-5.6-luna",
+        "gpt-6-luna",
+        "gpt-5.6-sol",
+        "gpt-6-sol",
+        "gpt-6.1-sol",
+        "gpt-6-astra",
+        "gpt-6.2-sol",
+        "gpt-6.2-astra",
+    ],
 )
 def test_installed_chat_openai_preserves_reasoning_object_in_request_payload(model_id) -> None:
     settings = Settings(_env_file=None, OPENAI_API_KEY="test-key", MY_AGENTS_OPENAI_MODEL=model_id)
@@ -244,10 +255,10 @@ def test_selected_model_provider_cache_keeps_models_and_prompts_isolated(monkeyp
 
     monkeypatch.setattr(responders, "ChatOpenAI", build_chat_model)
     first = responders.get_response_provider("gpt-6-luna")
-    second = responders.get_response_provider("gpt-6.1-sol")
+    second = responders.get_response_provider("gpt-6.2-sol")
     assert first is responders.get_response_provider("gpt-6-luna")
     assert first is not second
-    for provider, model_id in ((first, "gpt-6-luna"), (second, "gpt-6.1-sol")):
+    for provider, model_id in ((first, "gpt-6-luna"), (second, "gpt-6.2-sol")):
         provider.compose_reply(
             messages=[HumanMessage(content="Which model are you?")],
             route=RouteDecision(label="general_assistant", explanation="identity"),
@@ -259,8 +270,8 @@ def test_selected_model_provider_cache_keeps_models_and_prompts_isolated(monkeyp
 
 
 @pytest.mark.parametrize("effort", [None, "none", "minimal", "high"])
-def test_gpt61_responder_uses_model_default_and_normalizes_explicit_effort(effort) -> None:
-    settings = Settings(_env_file=None, MY_AGENTS_OPENAI_MODEL="gpt-6.1-sol")
+def test_gpt62_sol_responder_uses_model_default_and_normalizes_explicit_effort(effort) -> None:
+    settings = Settings(_env_file=None, MY_AGENTS_OPENAI_MODEL="gpt-6.2-sol")
     chat_model = FakeChatModel()
     provider = OpenAIResponseProvider(settings=settings, chat_model=chat_model)
     provider.compose_reply(

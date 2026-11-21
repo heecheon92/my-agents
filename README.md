@@ -288,18 +288,22 @@ On 2026-09-26, the full offline suite reports **624 passed, 14 skipped** without
 
 See [ROADMAP.md](./ROADMAP.md) for the larger direction and unfinished work.
 
-Reasoning effort choices remain a frozen product contract (`none` through `max`). The supported models are `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-sol`, `gpt-5.6-sol`, `gpt-6.1-sol`, and `gpt-6-astra`; all currently use `medium` from `my_agents/model_defaults.py`. These editable application defaults are initially seeded from provider guidance. Set the deployment fallback with `MY_AGENTS_OPENAI_MODEL` and restart the backend. The retired reasoning-effort environment override is ignored. Registered users retain per-run choices; guests use standard mode and the selected model default. `minimal` resolves to `low`; GPT-6.1 Sol and Astra also resolve `none` to `low` before persistence and provider calls. See the [reasoning contract](./docs/product-chat-service/26-run-reasoning-preferences.md#frozen-public-effort-contract).
+Reasoning effort choices remain a frozen product contract (`none` through `max`). The supported models are `gpt-6-luna`, `gpt-6.2-sol`, and `gpt-6.2-astra`; all currently use `medium` from `my_agents/model_defaults.py`. These editable application defaults are initially seeded from provider guidance. Set the deployment fallback with `MY_AGENTS_OPENAI_MODEL` (default `gpt-6.2-sol`) and restart the backend. The retired reasoning-effort environment override is ignored. Registered users retain per-run choices; guests use standard mode and the selected model default. `minimal` resolves to `low`; GPT-6.2 Sol and GPT-6.2 Astra also resolve `none` to `low` before persistence and provider calls. See the [reasoning contract](./docs/product-chat-service/26-run-reasoning-preferences.md#frozen-public-effort-contract).
 
 Registered users can select their assistant model in the chat composer or settings. The preference
 is stored in Product DB through `GET/PATCH /assistant/preferences`; `null` resets it to
-`MY_AGENTS_OPENAI_MODEL`. Guests use `MY_AGENTS_GUEST_ASSISTANT_MODEL` (default `gpt-6-luna`), independent of that environment variable. Only operators can change the guest model; restart after updating it. The picker offers `gpt-6.1-sol`, `gpt-6-luna`, and `gpt-6-astra`.
-The API also accepts `gpt-5.6-luna`, `gpt-5.6-sol`, and `gpt-6-sol`; existing supported
-preferences and deployment defaults remain valid when not advertised.
+`MY_AGENTS_OPENAI_MODEL`. Guests use `MY_AGENTS_GUEST_ASSISTANT_MODEL` (default `gpt-6-luna`), independent of that environment variable. Only operators can change the guest model; restart after updating it. The picker offers `gpt-6.2-sol`, `gpt-6-luna`, and `gpt-6.2-astra`.
+These three IDs are also the complete API-supported catalog. `gpt-5.6-luna`, `gpt-5.6-sol`,
+`gpt-6-sol`, `gpt-6.1-sol`, and `gpt-6-astra` were retired on 2026-11-21: the preference endpoints
+and `MY_AGENTS_GUEST_ASSISTANT_MODEL` reject them. `MY_AGENTS_OPENAI_MODEL` and
+`MY_AGENTS_DOCUMENT_WORKSPACE_MODEL` now default to `gpt-6.2-sol`; an operator override may still
+name any provider ID.
 Application default efforts can be edited in `my_agents/model_defaults.py`; provider recommendations
-are seeds, not enforced policy. GPT-6.1 Sol and Astra resolve unsupported `none`/`minimal` to `low`.
+are seeds, not enforced policy. GPT-6.2 Sol and GPT-6.2 Astra resolve unsupported `none`/`minimal` to `low`.
 Ordinary chat, streaming, and replay use the saved preference; resume uses the admitted run's pinned
-model. The document workspace uses its separate model setting. Apply migration `20260930_0036`
-before starting an existing database. See the [model preference contract](./docs/product-chat-service/35-assistant-model-preferences.md).
+model. The document workspace uses its separate model setting. Apply migrations `20260930_0036`
+and `20261121_0044` before starting an existing database; `20261121_0044` moves saved preferences
+for the retired models to `gpt-6-luna`, `gpt-6.2-sol`, or `gpt-6.2-astra`. See the [model preference contract](./docs/product-chat-service/35-assistant-model-preferences.md).
 
 Temporary document-workspace attachments also accept static `.jpg`, `.jpeg`, `.png`, `.webp`,
 and `.gif` images for analysis. The backend validates encoding/MIME and rejects animation before
@@ -319,7 +323,7 @@ users can change it in Settings. Original files stay at OpenAI for seven days by
 attachments appear on the sent message and clear from the composer. Later exact questions reopen
 authorized originals automatically; retained conversation notes can recall discussion after expiry.
 File removal clears derived notes, while conversation removal also deletes its transcript. Provider
-cleanup is retried through a durable outbox. Apply migration `20260930_0036` before startup, and
+cleanup is retried through a durable outbox. Apply migrations `20260930_0036` and `20261121_0044` before startup, and
 complete/cancel old waiting runs before deploying graph V3. See the
 [continuity contract](./docs/product-chat-service/36-conversation-continuity.md).
 

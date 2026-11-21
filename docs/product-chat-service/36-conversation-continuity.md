@@ -40,7 +40,7 @@ its existing human/assistant-only four-message, 4,000-character-per-message boun
 null> }`, where null follows the deployment default. The four response fields match assistant
 preferences: `customizable`, `default_model`, `selected_model`, `effective_model`. Guest GET is
 locked and PATCH is 403. `GET /capabilities/summarization-models` serves the three exposed assistant
-models as `{id,name}`, plus `recommended_model=gpt-6-luna`; all six supported IDs remain API-valid.
+models as `{id,name}`, plus `recommended_model=gpt-6-luna`; the same three supported IDs are API-valid.
 Luna is strongly recommended in Settings, not enforced. Standard reasoning uses the editable
 model-default map independently of the answer's requested reasoning preferences.
 

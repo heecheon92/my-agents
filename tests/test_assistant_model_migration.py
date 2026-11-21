@@ -71,3 +71,54 @@ def test_model_preferences_postgres_sql_contains_nullable_columns(monkeypatch):
     assert "ALTER TABLE users ADD COLUMN assistant_model_preference VARCHAR(80)" in sql
     assert "ALTER TABLE agent_runs ADD COLUMN assistant_model VARCHAR(80)" in sql
     assert "NOT NULL" not in sql and "UPDATE users SET assistant_model_preference" not in sql
+
+
+def test_retired_model_preferences_move_to_current_successors(tmp_path, monkeypatch):
+    url = f"sqlite+pysqlite:///{tmp_path}/retire.db"
+    monkeypatch.setenv("MY_AGENTS_DATABASE_URL", url)
+    config = Config("alembic.ini")
+    command.upgrade(config, "20261018_0043")
+    saved = {
+        "sol56": ("gpt-5.6-sol", "gpt-6-astra"),
+        "sol6": ("gpt-6-sol", "gpt-6.1-sol"),
+        "sol61": ("gpt-6.1-sol", None),
+        "astra": ("gpt-6-astra", "gpt-6-luna"),
+        "luna": ("gpt-5.6-luna", "gpt-5.6-sol"),
+        "unset": (None, None),
+    }
+    engine = create_engine(url)
+    with engine.begin() as db:
+        for user_id, (assistant, summarization) in saved.items():
+            db.execute(
+                text(
+                    "INSERT INTO users (id,email,nickname,password_hash,approval_status,"
+                    "account_type,user_type,created_at,assistant_model_preference,"
+                    "summarization_model_preference) VALUES (:id,:email,'Test','offline',"
+                    "'approved','registered','normal',CURRENT_TIMESTAMP,:assistant,:summary)"
+                ),
+                {
+                    "id": user_id,
+                    "email": f"{user_id}@example.com",
+                    "assistant": assistant,
+                    "summary": summarization,
+                },
+            )
+    command.upgrade(config, "20261121_0044")
+    with engine.connect() as db:
+        migrated = {
+            row.id: (row.assistant_model_preference, row.summarization_model_preference)
+            for row in db.execute(
+                text(
+                    "SELECT id,assistant_model_preference,summarization_model_preference FROM users"
+                )
+            )
+        }
+    engine.dispose()
+    assert migrated == {
+        "sol56": ("gpt-6.2-sol", "gpt-6.2-astra"),
+        "sol6": ("gpt-6.2-sol", "gpt-6.2-sol"),
+        "sol61": ("gpt-6.2-sol", None),
+        "astra": ("gpt-6.2-astra", "gpt-6-luna"),
+        "luna": ("gpt-6-luna", "gpt-6.2-sol"),
+        "unset": (None, None),
+    }

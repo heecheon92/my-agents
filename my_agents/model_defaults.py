@@ -3,21 +3,18 @@
 from typing import Literal, get_args
 
 AssistantModelId = Literal[
-    "gpt-5.6-luna",
     "gpt-6-luna",
-    "gpt-5.6-sol",
-    "gpt-6-sol",
-    "gpt-6.1-sol",
-    "gpt-6-astra",
+    "gpt-6.2-sol",
+    "gpt-6.2-astra",
 ]
 SUPPORTED_ASSISTANT_MODELS: tuple[AssistantModelId, ...] = get_args(AssistantModelId)
 # Default guest answer model; operators may override it independently of registered users.
 DEFAULT_GUEST_ASSISTANT_MODEL: AssistantModelId = "gpt-6-luna"
 # Product-facing choices are separate from the broader API compatibility contract.
 EXPOSED_ASSISTANT_MODELS: tuple[AssistantModelId, ...] = (
-    "gpt-6.1-sol",
+    "gpt-6.2-sol",
     "gpt-6-luna",
-    "gpt-6-astra",
+    "gpt-6.2-astra",
 )
 
 
@@ -30,17 +27,14 @@ def validate_exposed_assistant_models(supported: tuple[str, ...], exposed: tuple
 
 validate_exposed_assistant_models(SUPPORTED_ASSISTANT_MODELS, EXPOSED_ASSISTANT_MODELS)
 
-# Initial Luna/Sol seeds verified against official model pages on 2026-09-30.
-# Keep individual entries even when recommendations coincide.
-# These are editable application policy; Astra retains the application's medium seed.
+# Luna seeds verified against official model pages on 2026-09-30; GPT-6.2 Sol/Astra pages
+# (checked 2026-11-21) name no default effort, so both keep the application's medium seed.
+# Keep individual entries even when recommendations coincide; these are editable policy.
 DefaultReasoningEffort = Literal["none", "low", "medium", "high", "xhigh", "max"]
 MODEL_DEFAULT_REASONING_EFFORT: dict[str, DefaultReasoningEffort] = {
-    "gpt-5.6-luna": "medium",
     "gpt-6-luna": "medium",
-    "gpt-6-sol": "medium",
-    "gpt-5.6-sol": "medium",
-    "gpt-6.1-sol": "medium",
-    "gpt-6-astra": "medium",
+    "gpt-6.2-sol": "medium",
+    "gpt-6.2-astra": "medium",
 }
 
 

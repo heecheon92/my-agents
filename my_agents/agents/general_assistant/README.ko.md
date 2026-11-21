@@ -163,7 +163,7 @@ Document-selection option에는 사용자가 통제하는 personal/group documen
 
 OpenAI Responses API의 `web_search` 같은 일반 답변 built-in tool은 **그래프 노드가 아니라 `responders.py`의 OpenAI provider 경계**에 둡니다. Full-document retrieval은 hosted provider tool이 아니라 application이 실행하는 typed graph path입니다. 단, 임시 파일이 선택된 run은 `document_workspace_runtime`을 LangGraph runtime context로 받아 마지막 응답 node에서 격리된 document workspace adapter를 호출합니다. 이 adapter는 `ChatOpenAI`가 아직 노출하지 않는 Files, Containers, Hosted Shell, Skills API 때문에 필요한 의도적인 예외입니다.
 
-같은 runtime context는 run에 저장된 effective `reasoning_mode`와 `reasoning_effort`도 마지막 response node로 전달합니다. 일반 답변은 `ChatOpenAI.stream(..., reasoning={...})`으로 전달하고 provider는 같은 chunk를 final graph result로 aggregate하며 LangGraph는 이를 live message event로 전달합니다. Attachment 답변은 document-workspace Responses API adapter에 같은 값을 전달하며 buffered 상태를 유지합니다. Source-selection gate는 서버가 선택한 decision provider를 사용하며 사용자 reasoning 설정은 Jev 결정에 적용하지 않습니다. Guest override 차단과 GPT-5.6/GPT-6 `pro` 검증은 graph 진입 전 API boundary에서 수행합니다.
+같은 runtime context는 run에 저장된 effective `reasoning_mode`와 `reasoning_effort`도 마지막 response node로 전달합니다. 일반 답변은 `ChatOpenAI.stream(..., reasoning={...})`으로 전달하고 provider는 같은 chunk를 final graph result로 aggregate하며 LangGraph는 이를 live message event로 전달합니다. Attachment 답변은 document-workspace Responses API adapter에 같은 값을 전달하며 buffered 상태를 유지합니다. Source-selection gate는 서버가 선택한 decision provider를 사용하며 사용자 reasoning 설정은 Jev 결정에 적용하지 않습니다. Guest override 차단과 `pro` 모델 지원 검증은 graph 진입 전 API boundary에서 수행합니다.
 
 Reasoning이 켜져 있으면 두 final-response path 모두 provider `summary="auto"` output을 요청하고 bounded `summary_text`를 별도 `answer_synthesis_summary`로 유지합니다. Graph는 이를 `reply`에 합치지 않으며 conversation boundary가 전용 reasoning-summary 계약으로 저장하고 제공합니다.
 
@@ -202,7 +202,7 @@ OpenAI mode는 두 response route 모두에서 provider boundary에 hosted `web_
 
 Source 선택, focused/comprehensive 검색 선택, ContextForge intent 분류는 기본적으로 OpenRouter의 `typesafe/jev-1.13`을 사용합니다. 로컬에 `OPENROUTER_API_KEY`를 설정하세요. `MY_AGENTS_DECISION_PROVIDER=deterministic`은 로컬 규칙을, `openai`는 기존 source/tool 모델과 로컬 ContextForge intent를 사용합니다. `MY_AGENTS_RESPONSE_MODE=deterministic`에서는 항상 외부 결정 호출을 끕니다. 키 누락, 잘못된 응답, provider 오류는 로컬 규칙으로 fallback합니다. 재시도 없이 기본 10초 timeout(`MY_AGENTS_JEV_TIMEOUT_SECONDS`)을 사용합니다. Routing 결정에는 길이를 제한한 최근 대화와 source 선택의 개수/모드만 전송하며 credential과 provider 응답은 checkpoint에 저장하지 않습니다. 답변과 metadata 생성은 OpenAI를 유지합니다. Confidence는 권한 증명이 아니며 검증되지 않은 임계값은 적용하지 않습니다. 관련 테스트: `tests/test_jev_decisions.py`.
 
-GPT-6.1 Sol은 standard/pro reasoning을 지원합니다. 지원 모델의 `minimal`은 `low`로 변환하며 GPT-6.1 Sol과 Astra는 `none`도 run 저장과 provider 호출 전에 `low`로 변환합니다. Replay 상속에도 적용하며 공개 effort 선택지는 유지합니다. 생략된 effort와 guest effort는 실행 surface 모델의 `my_agents/model_defaults.py` application 기본값을 사용합니다(API가 지원하는 여섯 모델 모두 `medium`). Reasoning-effort 환경 변수 override는 제거하며 일반 계정의 run별 선택은 유지합니다. 내부 RAG tool selector는 명시적인 standard/low workload 정책을 유지합니다.
+GPT-6.2 Sol과 GPT-6.2 Astra는 standard/pro reasoning을 지원하는 것으로 취급합니다. 이는 이전 모델에서 이어받은 application의 가정이며 공식 모델 문서가 확인해 주는 내용은 아닙니다. 지원 모델의 `minimal`은 `low`로 변환하며 GPT-6.2 Sol과 GPT-6.2 Astra는 `none`도 run 저장과 provider 호출 전에 `low`로 변환합니다. Replay 상속에도 적용하며 공개 effort 선택지는 유지합니다. 생략된 effort와 guest effort는 실행 surface 모델의 `my_agents/model_defaults.py` application 기본값을 사용합니다(API가 지원하는 세 모델 모두 `medium`). Reasoning-effort 환경 변수 override는 제거하며 일반 계정의 run별 선택은 유지합니다. 내부 RAG tool selector(고정 `gpt-6-luna`)는 명시적인 standard/low workload 정책을 유지합니다.
 
 사용자가 어떤 모델과 대화 중인지 물으면 설정된 모델 ID를 알려주도록 지시합니다. 일반 채팅 system prompt에는 API 요청과 동일한 설정에서 가져온 실제 run 모델이 들어갑니다. 저장된 일반 계정 선택은 재시작 없이 다음 run에 반영되며 `MY_AGENTS_OPENAI_MODEL`은 배포 fallback입니다. 이 값은 설정한 모델 ID이며 provider가 내부적으로 선택한 snapshot을 의미하지 않습니다.
 
@@ -217,8 +217,11 @@ node에 전달합니다. Provider를 모델별로 cache하며 global Settings는
 resume는 시작된 run의 고정 모델을 사용합니다. Document workspace와 내부 decision/embedding/
 metadata는 별도 설정을 유지합니다. [계약](../../../docs/product-chat-service/35-assistant-model-preferences.ko.md)을 참고하세요.
 
-Backend는 picker에 `gpt-6.1-sol`, `gpt-6-luna`, `gpt-6-astra`만 노출합니다.
-노출하지 않는 현재/기본 모델을 포함해 기존 여섯 모델의 API 설정은 그대로 유효합니다.
+Backend는 picker에 `gpt-6.2-sol`, `gpt-6-luna`, `gpt-6.2-astra`를 노출하며 이 세 ID가 API가
+지원하는 전체 목록이기도 합니다. `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-6-sol`, `gpt-6.1-sol`,
+`gpt-6-astra`는 2026-11-21에 제외했으며 선택값으로 저장할 수 없습니다. Migration `20261121_0044`가
+저장된 선택을 같은 모델 계열의 최신 버전으로 옮깁니다. `MY_AGENTS_OPENAI_MODEL`과 workspace 모델의
+기본값은 `gpt-6.2-sol`이며 운영자 override에는 여전히 어떤 provider ID든 쓸 수 있습니다.
 
 임시 workspace turn은 정지 JPEG/PNG/WebP/GIF 이미지도 받습니다. Workspace adapter가 검증한
 image file ID는 `input_image`(`detail=high`), 문서는 `input_file`로 전달하며 원본은 expiring

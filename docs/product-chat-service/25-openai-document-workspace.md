@@ -25,7 +25,7 @@ sequenceDiagram
     API->>DB: authorize conversation and attachments
     API->>Graph: normal run + document_workspace_runtime
     Graph->>OpenAI: expiring network-disabled container
-    Graph->>OpenAI: GPT-5.6 Sol + Hosted Shell (+ spreadsheet skill)
+    Graph->>OpenAI: GPT-6.2 Sol + Hosted Shell (+ spreadsheet skill)
     OpenAI-->>Graph: reply + files under /mnt/data/output/
     Graph->>DB: artifact metadata + normalized token/tool usage
     API-->>UI: run response with attachments and certified artifacts

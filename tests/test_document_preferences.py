@@ -45,12 +45,12 @@ def test_document_preferences_patch_preserves_unspecified_fields_and_model_reset
     before = client.get("/assistant/preferences").json()
     assert before["document_retrieval_priority"] == "automatic"
     assert before["document_ingestion_mode"] == "standard"
-    _patch(client, assistant_model="gpt-6-astra")
+    _patch(client, assistant_model="gpt-6.2-astra")
     prefs = _patch(client, document_retrieval_priority="always")
-    assert prefs["selected_model"] == "gpt-6-astra"
+    assert prefs["selected_model"] == "gpt-6.2-astra"
     prefs = _patch(client, document_ingestion_mode="ai_assisted")
     assert prefs["document_retrieval_priority"] == "always"
-    assert prefs["selected_model"] == "gpt-6-astra"
+    assert prefs["selected_model"] == "gpt-6.2-astra"
     prefs = _patch(client, assistant_model="gpt-6-luna")
     assert prefs["selected_model"] == "gpt-6-luna"
     assert prefs["document_retrieval_priority"] == "always"

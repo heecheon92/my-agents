@@ -30,6 +30,9 @@ from my_agents.settings import ReasoningEffort, Settings
         "gpt-6-sol-2026-09-22",
         "gpt-6.1-sol",
         "gpt-6.1-sol-2026-09-30",
+        "gpt-6.2-sol",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol-2026-11-01",
     ],
 )
 def test_supported_families_pro_and_minimal_payload(model):
@@ -42,7 +45,8 @@ def test_supported_families_pro_and_minimal_payload(model):
 
 
 @pytest.mark.parametrize(
-    "model", ["gpt-5.5", "gpt-60-sol", "other-gpt-6-sol", "gpt-6.10-sol", "gpt-6.1-luna"]
+    "model",
+    ["gpt-5.5", "gpt-60-sol", "other-gpt-6-sol", "gpt-6.10-sol", "gpt-6.1-luna", "gpt-6.20-sol"],
 )
 def test_other_models_do_not_gain_pro(model):
     assert not model_supports_reasoning_mode(model)
@@ -106,7 +110,7 @@ def test_public_effort_contract_is_frozen_and_normalization_is_idempotent(model)
     for effort in expected:
         effective = normalize_reasoning_effort(model=model, effort=effort)
         mapped = effort == "minimal" or (
-            model in {"gpt-6.1-sol", "gpt-6-astra"} and effort == "none"
+            model in {"gpt-6.2-sol", "gpt-6.2-astra"} and effort == "none"
         )
         assert effective == ("low" if mapped else effort)
         assert normalize_reasoning_effort(model=model, effort=effective) == effective
@@ -121,11 +125,12 @@ def test_model_recommended_defaults_ignore_retired_env_override(model, monkeypat
     assert default_reasoning_effort(f"{model}-2026-09-30") == "medium"
 
 
+@pytest.mark.parametrize("model", ["gpt-6.1-sol", "gpt-6-astra", "gpt-6.2-sol", "gpt-6.2-astra"])
 @pytest.mark.parametrize("mode", ["standard", "pro"])
 @pytest.mark.parametrize("effort", SUPPORTED_REASONING_EFFORTS)
-def test_gpt61_provider_payload_preserves_mode_and_uses_supported_effort(mode, effort):
+def test_none_rejecting_models_keep_mode_and_use_supported_effort(model, mode, effort):
     effective = "low" if effort in {"none", "minimal"} else effort
-    assert openai_reasoning_payload(model="gpt-6.1-sol", mode=mode, effort=effort) == {
+    assert openai_reasoning_payload(model=model, mode=mode, effort=effort) == {
         "effort": effective,
         "mode": mode,
         "summary": "auto",

@@ -14,7 +14,7 @@ flowchart LR
     Guest -->|No| Resolve["request 값 또는 server default"]
     Resolve --> Check{"Standard 또는 Pro 지원 모델인가?"}
     Check -->|No| Error["400 reasoning_mode_not_supported"]
-    Check -->|Yes| Normalize["GPT-5.6/GPT-6 minimal을 low로 변환"]
+    Check -->|Yes| Normalize["모델 호환: minimal을 low로, GPT-6.2 Sol/Astra는 none도 low로 변환"]
     Normalize --> Persist["agent_runs에 effective pair 저장"]
     Fixed --> Normalize
     Persist --> Provider["마지막 OpenAI response call"]
@@ -34,26 +34,24 @@ flowchart LR
 ```
 
 - `reasoning_mode`: `standard | pro`; 생략하면 `standard`.
-- `reasoning_effort`: `none | minimal | low | medium | high | xhigh | max`; 생략하면 실행 chat/workspace 모델의 `my_agents/model_defaults.py` application 기본값을 사용합니다. API가 지원하는 여섯 모델 모두 현재 `medium`이며 기존 `MY_AGENTS_OPENAI_REASONING_EFFORT` 환경 변수는 무시합니다.
-- GPT-5.6과 GPT-6 모델에서 `minimal`은 호환 alias로 받아 run 저장과 provider 호출 전에 `low`로 변환합니다. 일반 채팅, document workspace, replay 상속, guest를 포함한 모델 기본값에 적용하며 응답과 event에는 실제 적용값 `low`를 표시합니다. GPT-6.1 Sol과 Astra는 `none`도 `low`로 변환합니다. 다른 effort 값은 유지합니다.
+- `reasoning_effort`: `none | minimal | low | medium | high | xhigh | max`; 생략하면 실행 chat/workspace 모델의 `my_agents/model_defaults.py` application 기본값을 사용합니다. API가 지원하는 세 모델 모두 현재 `medium`이며 기존 `MY_AGENTS_OPENAI_REASONING_EFFORT` 환경 변수는 무시합니다.
+- API가 지원하는 모든 모델에서 `minimal`은 호환 alias로 받아 run 저장과 provider 호출 전에 `low`로 변환합니다. 일반 채팅, document workspace, replay 상속, guest를 포함한 모델 기본값에 적용하며 응답과 event에는 실제 적용값 `low`를 표시합니다. GPT-6.2 Sol과 GPT-6.2 Astra는 `none`도 `low`로 변환하고 GPT-6 Luna는 `none`을 유지합니다. 다른 effort 값은 유지합니다.
 - Mode와 effort는 서로 독립적입니다.
-- `pro`는 해당 run이 선택하는 model이 GPT-5.6, GPT-6 또는 GPT-6.1 Sol 계열일 때만 허용합니다. 그렇지 않으면 user message나 run을 저장하기 전에 HTTP 400, `code=reasoning_mode_not_supported`로 실패합니다.
+- `pro`는 API가 지원하는 세 모델 모두에서 허용합니다. GPT-6.2 Sol과 GPT-6.2 Astra의 경우 이전 모델에서 이어받은 application의 가정이며 공식 모델 문서는 pro mode를 확인해 주지 않습니다. Pro를 지원하지 않는 모델은 user message나 run을 저장하기 전에 HTTP 400, `code=reasoning_mode_not_supported`로 실패합니다.
 
 Completed run response, run-detail response, run summary, display-safe `run_started` event는 실제 적용한 `reasoning_mode`와 `reasoning_effort`를 반환합니다. Replay에 값을 명시하면 그 값을 쓰고, 생략하면 original run의 effective pair를 이어받습니다. 기존 row와 event는 `standard`와 `medium`으로 호환됩니다.
 
 ## Application 모델 기본값
 
 `my_agents/model_defaults.py`가 모델별 기본 effort를 관리합니다. 이는 수정 가능한 application 기본값이며 provider 권장값은 초기 seed입니다.
-Luna/Sol 문서는 `medium`을 명시하며 Astra는 application의 `medium` seed를 사용합니다. 2026-09-30 공식 모델 문서로 확인했습니다.
+GPT-6 Luna 문서는 `medium`을 명시합니다(2026-09-30 공식 모델 문서로 확인). GPT-6.2 Sol과 GPT-6.2 Astra
+문서(2026-11-21 확인)는 기본값을 명시하지 않으므로 둘 다 application의 `medium` seed를 사용합니다.
 
 | 지원 모델 | Application 기본 effort (초기 seed) |
 | --- | --- |
-| [gpt-5.6-luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna) | `medium` |
 | [gpt-6-luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | `medium` |
-| [gpt-6-sol](https://developers.openai.com/api/docs/models/gpt-6-sol) | `medium` |
-| [gpt-5.6-sol](https://developers.openai.com/api/docs/models/gpt-5.6-sol) | `medium` |
-| [gpt-6.1-sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) | `medium` |
-| [gpt-6-astra](https://developers.openai.com/api/docs/models/gpt-6-astra) | `medium` (application seed) |
+| [gpt-6.2-sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) | `medium` (application seed) |
+| [gpt-6.2-astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) | `medium` (application seed) |
 
 배포 fallback은 환경 변수로 유지하며 일반 계정은 모델 선택을 저장할 수 있습니다. `MY_AGENTS_OPENAI_MODEL` 변경 후 재시작하면 채팅 기본값을
 선택하며 attachment run은 `MY_AGENTS_DOCUMENT_WORKSPACE_MODEL`을 별도로 사용합니다.
@@ -81,13 +79,16 @@ capability의 `supported_efforts`를 유지해야 합니다. 모델의 API enum�
 
 | 모델 계열 | 요청 effort | 실제 적용 effort |
 | --- | --- | --- |
-| GPT-5.6 | `minimal` | `low` |
-| GPT-6 | `minimal` | `low` |
-| GPT-6.1 Sol / GPT-6 Astra | `none` 또는 `minimal` | `low` |
+| GPT-6 Luna | `minimal` | `low` |
+| GPT-6.2 Sol / GPT-6.2 Astra | `none` 또는 `minimal` | `low` |
+| 제외한 GPT-5.6, GPT-6 Luna/Sol ID (호환 전용) | `minimal` | `low` |
+| 제외한 GPT-6.1 Sol / GPT-6 Astra (호환 전용) | `none` 또는 `minimal` | `low` |
 | 지원 모델 | 나머지 값 | 현재 normalizer는 그대로 유지 |
 | 다른 모델 | 모든 값 | 그대로 유지하며 provider 지원을 보장하지 않음 |
 
-선택 가능한 GPT-6 Astra도 `none`을 `low`로 바꿉니다. 호환 매핑은 provider 제약이며
+GPT-6.2 Sol과 GPT-6.2 Astra의 공식 문서는 API가 effort `none`을 거부한다고 명시합니다.
+제외한 ID는 2026-11-21에 선택 가능한 목록에서 빠졌습니다. 운영자 환경 변수 값이나 이미 접수된 run의
+고정 모델에 해당 ID가 남아 있을 수 있어서 매핑만 유지합니다. 호환 매핑은 provider 제약이며
 application 기본 effort는 자유롭게 수정할 수 있습니다.
 
 요청/replay/기본값/guest 정책과 실행 surface의 모델을 결정한 뒤, run에 저장하기 전에 정규화합니다.
@@ -110,7 +111,7 @@ Guest는 두 값을 올리거나 내릴 수 없습니다. Guest가 다른 값을
 Effective pair는 마지막 answer generation call에 적용합니다.
 
 - 일반 chat은 Responses API를 쓰는 `ChatOpenAI`의 request-level `reasoning` object로 전달합니다.
-- Attachment turn은 같은 object를 isolated document-workspace adapter를 통해 GPT-5.6 Sol에 전달합니다.
+- Attachment turn은 같은 object를 isolated document-workspace adapter를 통해 workspace 모델(기본값 GPT-6.2 Sol)에 전달합니다.
 - 내부 source-selection gate는 서버가 선택한 decision provider를 사용합니다. Jev는 사용자 reasoning 설정을 사용하지 않으며 OpenAI source-selection rollback은 standard mode와 채팅 모델의 application 기본 effort를 사용합니다. 내부 RAG tool selector는 명시적인 standard/low workload 정책을 유지합니다.
 
 Raw chain-of-thought는 요청하거나 저장하거나 반환하지 않습니다. 이 설정은 provider computation만 조절합니다. OpenAI 문서상 `pro`는 더 많은 model work를 수행하므로 latency와 token usage가 늘 수 있습니다. Product credit enforcement는 별도의 usage-ledger 책임입니다.

@@ -192,3 +192,22 @@ suite: 765 passed, 13 skipped; Ruff lint/format passed. Live OpenAI image reques
   reported routing reasons, and inferred rationale distinct. No checkpoint or Jev context expansion.
 - **Verification:** Offline regression scenarios are in `tests/test_session_evidence.py`; current
   validation and provider-evaluation limits are tracked in implementation tracking.
+
+## 2026-11-21 — Retire earlier Luna/Sol/Astra versions
+
+- **Why:** every Luna, Sol, and Astra reference should use the latest version of its model line.
+- **Behavior/contract impact:** `SUPPORTED_ASSISTANT_MODELS` is now `gpt-6-luna`, `gpt-6.2-sol`,
+  `gpt-6.2-astra`; pickers receive `gpt-6.2-sol`, `gpt-6-luna`, `gpt-6.2-astra`.
+  `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-6-sol`, `gpt-6.1-sol`, and `gpt-6-astra` are rejected by the
+  assistant and summarization preference endpoints and as the guest model. The
+  `MY_AGENTS_OPENAI_MODEL` and document-workspace code defaults move from `gpt-5.6-sol` to
+  `gpt-6.2-sol`, and the fixed RAG tool-selection model from `gpt-5.6-luna` to `gpt-6-luna`
+  (still standard/low). Both GPT-6.2 models map `none`/`minimal` to `low`, use the application
+  `medium` seed, and are assumed to support standard/pro (their official pages do not confirm
+  pro); `gpt-6-luna` maps only `minimal` to `low`. Compatibility handling for retired IDs stays
+  only because an operator environment value or a pinned run may still carry one.
+- **Migration:** `20261121_0044` rewrites saved assistant and summarization preferences
+  (`gpt-5.6-luna` to `gpt-6-luna`, three retired Sol IDs to `gpt-6.2-sol`, `gpt-6-astra` to
+  `gpt-6.2-astra`). Downgrade is a no-op; historical run model values are not rewritten.
+- **Verification:** current results are tracked in implementation tracking. No hosted migration,
+  deployment, live provider call, or frontend change has been made.

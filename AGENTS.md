@@ -90,7 +90,7 @@ MY_AGENTS_OPENAI_VERBOSITY=low
 ```
 
 The optional temporary document workspace is disabled by default, forbidden to
-guest sessions, and uses `gpt-5.6-sol` plus an OpenAI-hosted, network-disabled
+guest sessions, and uses `gpt-6.2-sol` plus an OpenAI-hosted, network-disabled
 container. New originals default to seven days, with conversation-scoped notes and a durable
 provider cleanup outbox. Guests receive text-only continuity, never workspace files or notes.
 Its full knobs and retention limits are documented in `.env.example`.
@@ -115,9 +115,9 @@ The public reasoning effort vocabulary is frozen: `none`, `minimal`, `low`, `med
 `high`, `xhigh`, `max`, in that order. Future model additions must not change the public
 Literal, capability list, or request enum. Update `normalize_reasoning_effort()` in
 `my_agents/reasoning.py` for model-specific compatibility and test all public options.
-Maintain application-owned defaults, initially seeded from provider guidance, for the six API-supported model IDs in
+Maintain application-owned defaults, initially seeded from provider guidance, for the three API-supported model IDs in
 `my_agents/model_defaults.py`. Default effort is selected by the chat/workspace model,
-not an environment variable; registered users retain per-run overrides. GPT-6.1 Sol and Astra
+not an environment variable; registered users retain per-run overrides. GPT-6.2 Sol and GPT-6.2 Astra
 map `none` and `minimal` to `low`, and support standard/pro reasoning.
 Maintain exposed choices separately in `EXPOSED_ASSISTANT_MODELS` as a validated subset
 of `SUPPORTED_ASSISTANT_MODELS`; hiding a

@@ -25,7 +25,7 @@ sequenceDiagram
     API->>DB: conversation과 attachment 권한 확인
     API->>Graph: 기존 run + document_workspace_runtime
     Graph->>OpenAI: expiring network-disabled container
-    Graph->>OpenAI: GPT-5.6 Sol + Hosted Shell (+ spreadsheet skill)
+    Graph->>OpenAI: GPT-6.2 Sol + Hosted Shell (+ spreadsheet skill)
     OpenAI-->>Graph: reply + /mnt/data/output/ 아래 file
     Graph->>DB: artifact metadata + normalized token/tool usage
     API-->>UI: attachment와 certified artifact가 포함된 run response

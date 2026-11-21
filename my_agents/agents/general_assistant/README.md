@@ -163,7 +163,7 @@ Document-selection options include only user-controllable personal/group documen
 
 General-answer OpenAI Responses API tools such as `web_search` belong at the **OpenAI provider boundary in `responders.py`, not directly inside graph nodes**. Full-document retrieval is an application-executed typed graph path, not a hosted provider tool. A run with selected temporary files is the deliberate provider exception: it receives `document_workspace_runtime` through LangGraph runtime context, and the final response node invokes the isolated document-workspace adapter. That adapter is needed because `ChatOpenAI` does not yet expose the required Files, Containers, Hosted Shell, and Skills surfaces.
 
-The same runtime context carries the run's persisted effective `reasoning_mode` and `reasoning_effort` into the final response node. Ordinary answers pass them through `ChatOpenAI.stream(..., reasoning={...})`; the provider aggregates those same chunks into the final graph result while LangGraph forwards them as live message events. Attachment answers pass the same values to the document-workspace Responses API adapter and remain buffered. The source-selection gate uses the server-owned decision provider; user reasoning preferences do not affect Jev decisions. Guest override enforcement and GPT-5.6/GPT-6 `pro` validation happen at the API boundary before graph execution.
+The same runtime context carries the run's persisted effective `reasoning_mode` and `reasoning_effort` into the final response node. Ordinary answers pass them through `ChatOpenAI.stream(..., reasoning={...})`; the provider aggregates those same chunks into the final graph result while LangGraph forwards them as live message events. Attachment answers pass the same values to the document-workspace Responses API adapter and remain buffered. The source-selection gate uses the server-owned decision provider; user reasoning preferences do not affect Jev decisions. Guest override enforcement and `pro` model-support validation happen at the API boundary before graph execution.
 
 When reasoning is enabled, both final-response paths request the provider's `summary="auto"` output and keep its bounded `summary_text` separate as `answer_synthesis_summary`. The graph never concatenates it into `reply`; the conversation boundary persists and serves it through the dedicated reasoning-summary contract.
 
@@ -202,7 +202,7 @@ Tool binding currently does not change the API response schema. Add citations an
 
 Source selection, focused/comprehensive retrieval selection, and ContextForge intent use `typesafe/jev-1.13` through OpenRouter by default. Set `OPENROUTER_API_KEY` locally. `MY_AGENTS_DECISION_PROVIDER=deterministic` uses local rules; `openai` restores the previous source/tool models and local ContextForge intent. `MY_AGENTS_RESPONSE_MODE=deterministic` always disables provider decisions. Missing credentials, invalid output, and provider errors fall back to local rules. Requests use a 10-second timeout without retries (`MY_AGENTS_JEV_TIMEOUT_SECONDS`). Routing decisions send only bounded recent conversation text and source-selection counts/mode; credentials and responses are not checkpointed. Answer generation and metadata enrichment remain OpenAI-backed. Confidence is not an authorization signal; no uncalibrated confidence threshold is imposed. See `tests/test_jev_decisions.py`.
 
-GPT-6.1 Sol supports standard/pro reasoning. `minimal` resolves to `low` for supported models; GPT-6.1 Sol and Astra also resolve `none` to `low` before persistence and provider calls, including replay inheritance. Public effort choices stay frozen. Omitted effort and guest effort come from the selected surface model's application-owned defaults in `my_agents/model_defaults.py` (currently `medium` for all six API-supported models); the reasoning-effort environment override is retired. Registered per-run overrides remain available. The internal RAG tool selector retains its explicit standard/low workload policy.
+GPT-6.2 Sol and GPT-6.2 Astra are treated as supporting standard/pro reasoning; this is an application assumption carried over from their predecessors, not confirmed by their official model pages. `minimal` resolves to `low` for supported models; GPT-6.2 Sol and GPT-6.2 Astra also resolve `none` to `low` before persistence and provider calls, including replay inheritance. Public effort choices stay frozen. Omitted effort and guest effort come from the selected surface model's application-owned defaults in `my_agents/model_defaults.py` (currently `medium` for all three API-supported models); the reasoning-effort environment override is retired. Registered per-run overrides remain available. The internal RAG tool selector (fixed `gpt-6-luna`) retains its explicit standard/low workload policy.
 
 When asked which model they are interacting with, the assistant is instructed to disclose its configured model ID. The ordinary chat system prompt includes the resolved run model from the same settings used for API requests. A saved registered preference applies to the next admitted run without a restart; `MY_AGENTS_OPENAI_MODEL` is the deployment fallback. The value describes the configured model ID, not a provider-resolved snapshot.
 
@@ -218,8 +218,12 @@ current preference, while resume keeps the original pinned model. Document-works
 internal decision/embedding/metadata models remain separately configured.
 See the [contract](../../../docs/product-chat-service/35-assistant-model-preferences.md).
 
-The backend advertises only `gpt-6.1-sol`, `gpt-6-luna`, and `gpt-6-astra` to model pickers.
-All six supported API preferences remain valid, including unadvertised current/default models.
+The backend advertises `gpt-6.2-sol`, `gpt-6-luna`, and `gpt-6.2-astra` to model pickers; these
+three are also the complete API-supported catalog. `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-6-sol`,
+`gpt-6.1-sol`, and `gpt-6-astra` were retired on 2026-11-21 and are rejected as preferences;
+migration `20261121_0044` moves saved ones to the latest version of the same model line.
+`MY_AGENTS_OPENAI_MODEL` and the workspace model default to `gpt-6.2-sol`; an operator override
+may still name any provider ID.
 
 Temporary workspace turns also accept static JPEG/PNG/WebP/GIF images. The workspace adapter
 routes validated image file IDs as `input_image` (`detail=high`), documents as `input_file`,

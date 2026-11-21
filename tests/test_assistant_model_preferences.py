@@ -55,7 +55,9 @@ def test_preference_endpoints_require_authentication(monkeypatch):
     for path in ("/assistant/preferences", "/capabilities/assistant-models"):
         assert client.get(path).status_code == 401
     assert (
-        client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"}).status_code
+        client.patch(
+            "/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"}
+        ).status_code
         == 401
     )
 
@@ -80,7 +82,7 @@ def test_registered_model_preference_persists_and_drives_run(monkeypatch, model)
     )
     assert run.status_code == 200
     data = run.json()
-    effective = "low" if model in {"gpt-6-astra", "gpt-6.1-sol"} else "none"
+    effective = "low" if model in {"gpt-6.2-astra", "gpt-6.2-sol"} else "none"
     assert data["assistant_model"] == model
     assert data["reasoning_effort"] == effective
     assert graph.contexts[-1]["assistant_model"] == model
@@ -104,13 +106,15 @@ def test_preference_reset_and_user_isolation(monkeypatch):
     client = _client(monkeypatch, ModelSpyGraph())
     _signup_login(client, "model-one@example.com")
     assert (
-        client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"}).status_code
+        client.patch(
+            "/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"}
+        ).status_code
         == 200
     )
     other = _client(monkeypatch, ModelSpyGraph())
     _signup_login(other, "model-two@example.com")
     assert other.get("/assistant/preferences").json()["selected_model"] is None
-    assert client.get("/assistant/preferences").json()["selected_model"] == "gpt-6-astra"
+    assert client.get("/assistant/preferences").json()["selected_model"] == "gpt-6.2-astra"
     reset = client.patch("/assistant/preferences", json={"assistant_model": None})
     assert reset.status_code == 200
     assert reset.json()["selected_model"] is None
@@ -123,18 +127,18 @@ def test_frontend_catalog_is_curated_without_rejecting_or_resetting_api_models(m
     _signup_login(client, "curated-models@example.com")
     catalog = client.get("/capabilities/assistant-models").json()
     assert [item["id"] for item in catalog["models"]] == [
-        "gpt-6.1-sol",
+        "gpt-6.2-sol",
         "gpt-6-luna",
-        "gpt-6-astra",
+        "gpt-6.2-astra",
     ]
     assert catalog["default_model"] == "gpt-6-sol"
     before = client.get("/assistant/preferences").json()
     assert before["selected_model"] is None and before["effective_model"] == "gpt-6-sol"
-    saved = client.patch("/assistant/preferences", json={"assistant_model": "gpt-5.6-luna"})
+    saved = client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-luna"})
     assert saved.status_code == 200
-    assert saved.json()["effective_model"] == "gpt-5.6-luna"
+    assert saved.json()["effective_model"] == "gpt-6-luna"
     assert client.get("/capabilities/assistant-models").json()["models"] == catalog["models"]
-    assert client.get("/assistant/preferences").json()["selected_model"] == "gpt-5.6-luna"
+    assert client.get("/assistant/preferences").json()["selected_model"] == "gpt-6-luna"
     assert client.get("/capabilities/reasoning").status_code == 200
     reset = client.patch("/assistant/preferences", json={"assistant_model": None}).json()
     assert reset["effective_model"] == "gpt-6-sol" and reset["selected_model"] is None
@@ -144,7 +148,12 @@ def test_frontend_catalog_is_curated_without_rejecting_or_resetting_api_models(m
     "body",
     [
         {"assistant_model": "gpt-unknown"},
-        {"assistant_model": "gpt-6-astra", "user_id": "other"},
+        {"assistant_model": "gpt-6.2-astra", "user_id": "other"},
+        {"assistant_model": "gpt-5.6-sol"},
+        {"assistant_model": "gpt-6-sol"},
+        {"assistant_model": "gpt-6.1-sol"},
+        {"assistant_model": "gpt-6-astra"},
+        {"assistant_model": "gpt-5.6-luna"},
         {},
     ],
 )
@@ -155,7 +164,7 @@ def test_invalid_preference_cannot_change_stored_model(monkeypatch, body):
     assert client.get("/assistant/preferences").json()["selected_model"] is None
 
 
-@pytest.mark.parametrize("deployment_model", ["gpt-5.6-sol", "gpt-6-astra"])
+@pytest.mark.parametrize("deployment_model", ["gpt-6.2-sol", "gpt-6.2-astra"])
 def test_guest_model_is_locked_even_if_a_preference_is_present_in_storage(
     monkeypatch, deployment_model
 ):
@@ -167,7 +176,7 @@ def test_guest_model_is_locked_even_if_a_preference_is_present_in_storage(
     db = next(sessions)
     try:
         user = db.get(UserModel, login["user"]["id"])
-        user.assistant_model_preference = "gpt-6-astra"
+        user.assistant_model_preference = "gpt-6.2-astra"
         db.commit()
     finally:
         sessions.close()
@@ -176,7 +185,9 @@ def test_guest_model_is_locked_even_if_a_preference_is_present_in_storage(
     assert prefs["effective_model"] == prefs["default_model"] == "gpt-6-luna"
     assert client.get("/capabilities/assistant-models").json()["default_model"] == "gpt-6-luna"
     assert (
-        client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"}).status_code
+        client.patch(
+            "/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"}
+        ).status_code
         == 403
     )
     conversation_id = client.post("/conversations", json={"title": "Guest"}).json()["id"]
@@ -192,14 +203,14 @@ def test_guest_model_is_locked_even_if_a_preference_is_present_in_storage(
 
 
 def test_selected_model_default_is_application_policy_and_is_reported_in_capabilities(monkeypatch):
-    monkeypatch.setitem(MODEL_DEFAULT_REASONING_EFFORT, "gpt-6-astra", "high")
+    monkeypatch.setitem(MODEL_DEFAULT_REASONING_EFFORT, "gpt-6.2-astra", "high")
     client = _client(monkeypatch, ModelSpyGraph())
     _signup_login(client, "model-default@example.com")
-    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"})
+    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"})
     assert client.get("/capabilities/reasoning").json()["default_effort"] == "high"
     catalog = client.get("/capabilities/assistant-models").json()
     assert (
-        next(item for item in catalog["models"] if item["id"] == "gpt-6-astra")[
+        next(item for item in catalog["models"] if item["id"] == "gpt-6.2-astra")[
             "default_reasoning_effort"
         ]
         == "high"
@@ -213,42 +224,42 @@ def test_preference_changes_keep_existing_run_pinned_and_replay_uses_current_mod
     graph = ModelSpyGraph()
     client = _client(monkeypatch, graph)
     _signup_login(client, "model-replay@example.com")
-    client.patch("/assistant/preferences", json={"assistant_model": "gpt-5.6-sol"})
+    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-luna"})
     conversation_id = client.post("/conversations", json={"title": "Replay"}).json()["id"]
     original = client.post(
         f"/conversations/{conversation_id}/runs",
         json={"message": "Hello", "reasoning_effort": "none"},
     ).json()
-    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"})
+    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"})
     assert (
         client.get(f"/conversations/{conversation_id}/runs/{original['run_id']}").json()[
             "assistant_model"
         ]
-        == "gpt-5.6-sol"
+        == "gpt-6-luna"
     )
     replay = client.post(
         f"/conversations/{conversation_id}/messages/{_assistant_message_id(original['run_id'])}/replay",
         json={},
     )
     assert replay.status_code == 200
-    assert replay.json()["assistant_model"] == "gpt-6-astra"
+    assert replay.json()["assistant_model"] == "gpt-6.2-astra"
     assert replay.json()["reasoning_effort"] == "low"
-    assert graph.contexts[-1]["assistant_model"] == "gpt-6-astra"
+    assert graph.contexts[-1]["assistant_model"] == "gpt-6.2-astra"
 
 
 def test_stream_and_replay_stream_use_selected_model_and_report_pinned_model(monkeypatch):
     graph = ModelStreamingSpyGraph()
     client = _client(monkeypatch, graph)
     _signup_login(client, "model-stream@example.com")
-    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.1-sol"})
+    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.2-sol"})
     conversation_id = client.post("/conversations", json={"title": "Stream"}).json()["id"]
     stream = client.post(f"/conversations/{conversation_id}/runs/stream", json={"message": "Hello"})
     assert stream.status_code == 200
     events = _parse_sse(stream.text)
     started = next(event["data"] for event in events if event["event"] == "run_started")
     completed = next(event["data"] for event in events if event["event"] == "run_completed")
-    assert started["assistant_model"] == completed["assistant_model"] == "gpt-6.1-sol"
-    assert graph.contexts[-1]["assistant_model"] == "gpt-6.1-sol"
+    assert started["assistant_model"] == completed["assistant_model"] == "gpt-6.2-sol"
+    assert graph.contexts[-1]["assistant_model"] == "gpt-6.2-sol"
     client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-luna"})
     message_id = _assistant_message_id(completed["run_id"])
     replay = client.post(
@@ -265,7 +276,7 @@ def test_stream_and_replay_stream_use_selected_model_and_report_pinned_model(mon
 def test_guest_stream_and_replay_stay_on_luna_after_deployment_model_changes(monkeypatch):
     from my_agents.settings import get_settings
 
-    monkeypatch.setenv("MY_AGENTS_OPENAI_MODEL", "gpt-5.6-sol")
+    monkeypatch.setenv("MY_AGENTS_OPENAI_MODEL", "gpt-6.2-sol")
     graph = ModelStreamingSpyGraph()
     client = guest_client(monkeypatch, graph=graph)
     _guest_login(client)
@@ -280,7 +291,7 @@ def test_guest_stream_and_replay_stay_on_luna_after_deployment_model_changes(mon
     started = next(event["data"] for event in events if event["event"] == "run_started")
     assert started["assistant_model"] == completed["assistant_model"] == "gpt-6-luna"
     assert graph.contexts[-1]["assistant_model"] == "gpt-6-luna"
-    monkeypatch.setenv("MY_AGENTS_OPENAI_MODEL", "gpt-6-astra")
+    monkeypatch.setenv("MY_AGENTS_OPENAI_MODEL", "gpt-6.2-astra")
     get_settings.cache_clear()
     message_id = _assistant_message_id(completed["run_id"])
     replay = client.post(
@@ -300,8 +311,8 @@ def test_guest_reasoning_without_db_uses_fixed_model_and_its_default(monkeypatch
     from my_agents.auth.contracts import Principal
     from my_agents.settings import Settings
 
-    monkeypatch.setitem(MODEL_DEFAULT_REASONING_EFFORT, "gpt-6-astra", "high")
-    settings = Settings(_env_file=None, MY_AGENTS_OPENAI_MODEL="gpt-6-astra")
+    monkeypatch.setitem(MODEL_DEFAULT_REASONING_EFFORT, "gpt-6.2-astra", "high")
+    settings = Settings(_env_file=None, MY_AGENTS_OPENAI_MODEL="gpt-6.2-astra")
     result = resolve_reasoning_preferences(
         settings=settings,
         principal=Principal(user_id="guest", session_id="session", is_guest=True),
@@ -314,11 +325,11 @@ def test_guest_reasoning_without_db_uses_fixed_model_and_its_default(monkeypatch
     assert result.effort == "medium"
 
 
-@pytest.mark.parametrize("guest_model", ["gpt-5.6-luna", "gpt-6.1-sol"])
+@pytest.mark.parametrize("guest_model", ["gpt-6.2-astra", "gpt-6.2-sol"])
 def test_operator_guest_model_override_is_reported_and_does_not_change_registered_default(
     monkeypatch, guest_model
 ):
-    monkeypatch.setenv("MY_AGENTS_OPENAI_MODEL", "gpt-5.6-sol")
+    monkeypatch.setenv("MY_AGENTS_OPENAI_MODEL", "gpt-6-luna")
     monkeypatch.setenv("MY_AGENTS_GUEST_ASSISTANT_MODEL", guest_model)
     graph = ModelSpyGraph()
     client = guest_client(monkeypatch, graph=graph)
@@ -328,7 +339,9 @@ def test_operator_guest_model_override_is_reported_and_does_not_change_registere
     assert preferences["customizable"] is False
     assert client.get("/capabilities/assistant-models").json()["default_model"] == guest_model
     assert (
-        client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"}).status_code
+        client.patch(
+            "/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"}
+        ).status_code
         == 403
     )
     conversation = client.post("/conversations", json={"title": "Guest override"}).json()["id"]
@@ -342,7 +355,7 @@ def test_operator_guest_model_override_is_reported_and_does_not_change_registere
     assert graph.contexts[-1]["assistant_model"] == guest_model
     registered = _client(monkeypatch, ModelSpyGraph())
     _signup_login(registered, "guest-model-operator-test@example.com")
-    assert registered.get("/assistant/preferences").json()["effective_model"] == "gpt-5.6-sol"
+    assert registered.get("/assistant/preferences").json()["effective_model"] == "gpt-6-luna"
 
 
 @pytest.mark.parametrize("model", ["", "gpt-unknown"])

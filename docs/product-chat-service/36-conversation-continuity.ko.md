@@ -38,8 +38,8 @@ Guest의 텍스트 대화도 요약할 수 있지만 요약은 해당 대화에�
 `{"summarization_model": 지원 모델 ID 또는 null}`이며 null은 배포 기본값을 따릅니다. 응답은
 `customizable`, `default_model`, `selected_model`, `effective_model`입니다. Guest GET은 변경
 불가 상태이고 PATCH는 403입니다. `/capabilities/summarization-models`는 노출 모델 3개를
-`{id,name}`으로 제공하고 `recommended_model=gpt-6-luna`를 표시합니다. API는 지원 모델 6개를
-모두 받습니다. Luna 사용을 강하게 권장하되 강제하지 않습니다. 요약은 답변의 reasoning 선택과
+`{id,name}`으로 제공하고 `recommended_model=gpt-6-luna`를 표시합니다. API는 같은 지원 모델 3개를
+받습니다. Luna 사용을 강하게 권장하되 강제하지 않습니다. 요약은 답변의 reasoning 선택과
 별도로 standard 및 수정 가능한 모델 기본 effort map을 사용합니다.
 
 Run 접수 시 모델 선택을 고정합니다. 자동 파일 접근이 필요한지 아직 모를 때 started의 답변 모델은

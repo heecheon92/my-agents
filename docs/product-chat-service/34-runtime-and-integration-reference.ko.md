@@ -15,15 +15,15 @@
 
 ## Run reasoning 설정
 
-일반 계정의 run 요청은 선택적으로 `reasoning_mode`(`standard` 또는 `pro`)와 `reasoning_effort`(`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`)를 보낼 수 있습니다. 생략하면 mode는 `standard`, effort는 실행 surface 모델의 `my_agents/model_defaults.py` application 기본값을 사용합니다(API가 지원하는 여섯 모델 모두 `medium`). Guest는 어떤 값을 보내도 `standard`와 해당 모델 기본 effort로 고정됩니다. 기존 `MY_AGENTS_OPENAI_REASONING_EFFORT` 환경 변수는 무시합니다. 실제 기본값과 모델 지원 여부는 `GET /capabilities/reasoning`에서 확인합니다. `pro`는 지원하는 GPT-5.6, GPT-6, GPT-6.1 Sol 모델에서 허용됩니다.
+일반 계정의 run 요청은 선택적으로 `reasoning_mode`(`standard` 또는 `pro`)와 `reasoning_effort`(`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`)를 보낼 수 있습니다. 생략하면 mode는 `standard`, effort는 실행 surface 모델의 `my_agents/model_defaults.py` application 기본값을 사용합니다(API가 지원하는 세 모델 모두 `medium`). Guest는 어떤 값을 보내도 `standard`와 해당 모델 기본 effort로 고정됩니다. 기존 `MY_AGENTS_OPENAI_REASONING_EFFORT` 환경 변수는 무시합니다. 실제 기본값과 모델 지원 여부는 `GET /capabilities/reasoning`에서 확인합니다. `pro`는 API가 지원하는 세 모델(GPT-6 Luna, GPT-6.2 Sol, GPT-6.2 Astra)에서 허용됩니다. 두 GPT-6.2 모델의 경우 공식 문서가 확인해 주지 않는 application의 가정입니다.
 
-GPT-5.6과 GPT-6 모델에서 `minimal`은 호환용 alias로 받아서, run 저장과 provider 호출 전에 `low`로 바꿉니다. 일반 채팅, document workspace, replay 상속, guest를 포함한 서버 기본값에 모두 적용되며 응답과 event에는 실제 적용값 `low`가 표시됩니다. GPT-6.1 Sol과 Astra는 `none`도 `low`로 변환하며 다른 effort 값은 그대로입니다.
+API가 지원하는 모델에서 `minimal`은 호환용 alias로 받아서, run 저장과 provider 호출 전에 `low`로 바꿉니다. 일반 채팅, document workspace, replay 상속, guest를 포함한 서버 기본값에 모두 적용되며 응답과 event에는 실제 적용값 `low`가 표시됩니다. GPT-6.2 Sol과 GPT-6.2 Astra는 `none`도 `low`로 변환하고 GPT-6 Luna는 `none`을 유지합니다. 다른 effort 값은 그대로입니다.
 
 전체 계약: [Run reasoning 설정 계약](./26-run-reasoning-preferences.ko.md)
 
 ## 임시 document workspace
 
-`MY_AGENTS_DOCUMENT_WORKSPACE_ENABLED=true`로 켜면 승인된 일반 계정이 대화에 임시 파일을 첨부해 GPT-5.6 Sol로 분석하고, 검증된 결과물(`.xlsx`, `.csv`, `.tsv`, `.docx`, `.pptx`, `.pdf`, `.md`, `.markdown`, `.html`, `.htm`)을 내려받을 수 있습니다. Guest에게는 열리지 않고, 업로드할 때마다 OpenAI로 파일을 보내는 데 동의해야 합니다. 파일 본문은 Product DB에 저장하지 않고, 만료되는 OpenAI `user_data` file과 네트워크가 차단된 hosted container에만 둡니다.
+`MY_AGENTS_DOCUMENT_WORKSPACE_ENABLED=true`로 켜면 승인된 일반 계정이 대화에 임시 파일을 첨부해 workspace 모델(기본값 GPT-6.2 Sol)로 분석하고, 검증된 결과물(`.xlsx`, `.csv`, `.tsv`, `.docx`, `.pptx`, `.pdf`, `.md`, `.markdown`, `.html`, `.htm`)을 내려받을 수 있습니다. Guest에게는 열리지 않고, 업로드할 때마다 OpenAI로 파일을 보내는 데 동의해야 합니다. 파일 본문은 Product DB에 저장하지 않고, 만료되는 OpenAI `user_data` file과 네트워크가 차단된 hosted container에만 둡니다.
 
 전체 계약: [OpenAI document workspace](./25-openai-document-workspace.ko.md)
 

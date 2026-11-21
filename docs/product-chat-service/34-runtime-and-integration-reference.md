@@ -34,21 +34,21 @@ contract.
 Registered-account run requests may optionally provide `reasoning_mode` (`standard` or `pro`) and
 `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`). When omitted,
 mode is `standard` and effort comes from the selected surface model's application-owned defaults
-in `my_agents/model_defaults.py` (currently `medium` for all six API-supported models). Guests are
+in `my_agents/model_defaults.py` (currently `medium` for all three API-supported models). Guests are
 always fixed to `standard` and that model default. The retired
 `MY_AGENTS_OPENAI_REASONING_EFFORT` variable is ignored. `GET /capabilities/reasoning` reports the
-effective default and configured-model support. `pro` is accepted for the supported GPT-5.6, GPT-6, and GPT-6.1 Sol models.
+effective default and configured-model support. `pro` is accepted for the three API-supported models (GPT-6 Luna, GPT-6.2 Sol, GPT-6.2 Astra); for the two GPT-6.2 models this is an application assumption their official pages do not confirm.
 
-For GPT-5.6 and GPT-6 models, `minimal` is accepted as a compatibility alias and normalized to `low` before run
+For the API-supported models, `minimal` is accepted as a compatibility alias and normalized to `low` before run
 persistence and provider calls. This applies to chat, document workspace, replay inheritance, and
-server defaults (including guests). GPT-6.1 Sol and Astra also normalize `none` to `low`. Responses and events report the effective effort; all other values remain unchanged.
+server defaults (including guests). GPT-6.2 Sol and GPT-6.2 Astra also normalize `none` to `low`; GPT-6 Luna preserves it. Responses and events report the effective effort; all other values remain unchanged.
 
 Full contract: [run reasoning preferences](./26-run-reasoning-preferences.md).
 
 ## Temporary document workspace
 
 With `MY_AGENTS_DOCUMENT_WORKSPACE_ENABLED=true`, approved registered accounts can attach temporary
-files to a conversation, analyze them with GPT-5.6 Sol, and download certified outputs (`.xlsx`,
+files to a conversation, analyze them with the workspace model (default GPT-6.2 Sol), and download certified outputs (`.xlsx`,
 `.csv`, `.tsv`, `.docx`, `.pptx`, `.pdf`, `.md`, `.markdown`, `.html`, `.htm`). Guests are
 ineligible, and every upload requires explicit consent to transfer the file to OpenAI. File bytes
 are never stored in the Product DB; they remain only in expiring OpenAI `user_data` files and a

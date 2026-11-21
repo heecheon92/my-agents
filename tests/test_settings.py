@@ -20,7 +20,7 @@ def test_settings_default_to_openai_when_api_key_is_available(
     settings = Settings(_env_file=None)
 
     assert settings.response_mode == "openai"
-    assert settings.openai_model == "gpt-5.6-sol"
+    assert settings.openai_model == "gpt-6.2-sol"
     assert settings.openai_reasoning_effort == "medium"
     assert settings.openai_verbosity == "medium"
     assert settings.openai_api_key_value() == "test-key"
@@ -90,7 +90,7 @@ def test_document_workspace_defaults_are_disabled_and_bounded(
     settings = Settings(_env_file=None)
 
     assert settings.document_workspace_enabled is False
-    assert settings.document_workspace_model == "gpt-5.6-sol"
+    assert settings.document_workspace_model == "gpt-6.2-sol"
     assert settings.document_workspace_max_files_per_run == 3
     assert settings.document_workspace_max_combined_bytes == 20 * 1024 * 1024
     assert settings.document_workspace_idle_ttl_seconds == 1200

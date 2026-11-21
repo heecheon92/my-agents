@@ -288,18 +288,22 @@ git diff --check
 
 더 큰 방향과 남은 일은 [ROADMAP.md](./ROADMAP.md)에 있습니다.
 
-Reasoning effort 선택지(`none`부터 `max`)는 고정된 제품 계약입니다. 지원 모델은 `gpt-5.6-luna`, `gpt-6-luna`, `gpt-6-sol`, `gpt-5.6-sol`, `gpt-6.1-sol`, `gpt-6-astra`이며 모두 `my_agents/model_defaults.py`의 provider 권장값으로 시작한 application 기본값 `medium`을 사용합니다. `MY_AGENTS_OPENAI_MODEL`로 배포 fallback을 설정하고 backend를 재시작하세요. 기존 reasoning-effort 환경 변수 override는 무시합니다. 일반 계정은 run별 effort를 선택할 수 있고 guest는 standard mode와 선택된 모델 기본값을 사용합니다. `minimal`은 `low`로 변환하며 GPT-6.1 Sol과 Astra는 `none`도 run 저장과 provider 호출 전에 `low`로 변환합니다. [Reasoning 계약](./docs/product-chat-service/26-run-reasoning-preferences.ko.md)을 참고하세요.
+Reasoning effort 선택지(`none`부터 `max`)는 고정된 제품 계약입니다. 지원 모델은 `gpt-6-luna`, `gpt-6.2-sol`, `gpt-6.2-astra`이며 모두 `my_agents/model_defaults.py`의 provider 권장값으로 시작한 application 기본값 `medium`을 사용합니다. `MY_AGENTS_OPENAI_MODEL`(기본값 `gpt-6.2-sol`)로 배포 fallback을 설정하고 backend를 재시작하세요. 기존 reasoning-effort 환경 변수 override는 무시합니다. 일반 계정은 run별 effort를 선택할 수 있고 guest는 standard mode와 선택된 모델 기본값을 사용합니다. `minimal`은 `low`로 변환하며 GPT-6.2 Sol과 GPT-6.2 Astra는 `none`도 run 저장과 provider 호출 전에 `low`로 변환합니다. [Reasoning 계약](./docs/product-chat-service/26-run-reasoning-preferences.ko.md)을 참고하세요.
 
 일반 계정은 채팅 입력 영역이나 설정에서 assistant 모델을 선택할 수 있습니다.
 `GET/PATCH /assistant/preferences`로 Product DB에 저장하며 `null`은
 `MY_AGENTS_OPENAI_MODEL` 기본값으로 되돌립니다. Guest는 해당 환경 변수와 독립적인 `MY_AGENTS_GUEST_ASSISTANT_MODEL` (기본값 `gpt-6-luna`)을 사용합니다. 운영자만 바꿀 수 있으며 변경 후 재시작이 필요합니다.
-Picker에는 `gpt-6.1-sol`, `gpt-6-luna`, `gpt-6-astra`만 제공합니다.
-API는 `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-6-sol`도 받으며 노출하지 않는 지원 모델의 기존 선택과
-배포 기본값도 그대로 유효합니다. `my_agents/model_defaults.py`의 application 기본 effort는 수정할 수 있으며
-provider 권장값은 초기값입니다. GPT-6.1 Sol과 Astra는 지원하지 않는 `none`/`minimal`을 `low`로 바꿉니다.
+Picker에는 `gpt-6.2-sol`, `gpt-6-luna`, `gpt-6.2-astra`를 제공합니다.
+이 세 ID가 API가 지원하는 전체 목록이기도 합니다. `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-6-sol`,
+`gpt-6.1-sol`, `gpt-6-astra`는 2026-11-21에 목록에서 제외했으며 preference endpoint와
+`MY_AGENTS_GUEST_ASSISTANT_MODEL`은 이 ID를 거부합니다. `MY_AGENTS_OPENAI_MODEL`과
+`MY_AGENTS_DOCUMENT_WORKSPACE_MODEL`의 기본값은 이제 `gpt-6.2-sol`이며 운영자 override에는 여전히
+어떤 provider ID든 쓸 수 있습니다. `my_agents/model_defaults.py`의 application 기본 effort는 수정할 수 있으며
+provider 권장값은 초기값입니다. GPT-6.2 Sol과 GPT-6.2 Astra는 지원하지 않는 `none`/`minimal`을 `low`로 바꿉니다.
 일반 채팅/stream/replay는 저장된 선택을 사용하고 resume는 시작된 run의 고정 모델을 사용합니다.
 Document workspace는 별도 모델 설정을 사용합니다. 기존 DB는 실행 전에 migration
-`20260930_0036`를 적용하세요. [모델 선택 계약](./docs/product-chat-service/35-assistant-model-preferences.ko.md)을 참고하세요.
+`20260930_0036`과 `20261121_0044`를 적용하세요. `20261121_0044`는 제외한 모델의 저장된 선택을
+`gpt-6-luna`, `gpt-6.2-sol` 또는 `gpt-6.2-astra`로 옮깁니다. [모델 선택 계약](./docs/product-chat-service/35-assistant-model-preferences.ko.md)을 참고하세요.
 
 임시 document-workspace attachment는 정지 `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif` 이미지도
 분석할 수 있습니다. Backend가 실제 encoding/MIME를 검증하고 animation을 거부한 다음
@@ -318,7 +322,7 @@ Settings에서 변경할 수 있습니다. 원본 파일은 기본 7일간 OpenA
 보낸 메시지에 표시하고 입력 영역에서 제거합니다. 후속 질문에 정확한 원문이 필요하면 권한을 확인해
 자동으로 다시 열고, 만료 후에는 대화에 남은 메모로 이전 논의를 기억할 수 있습니다. 파일 제거는
 파생 메모를 지우고 대화 삭제는 원문 대화도 지웁니다. Provider 정리는 outbox로 재시도합니다.
-기존 DB는 실행 전에 migration `20260930_0036`을 적용하고 graph V3 배포 전에 기존 대기 run을
+기존 DB는 실행 전에 migration `20260930_0036`과 `20261121_0044`를 적용하고 graph V3 배포 전에 기존 대기 run을
 완료·취소하세요. [맥락 유지 계약](./docs/product-chat-service/36-conversation-continuity.ko.md)을
 참고하세요.
 

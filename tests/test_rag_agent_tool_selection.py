@@ -48,9 +48,9 @@ def test_luna_planner_uses_fixed_internal_model_and_low_effort() -> None:
 
     args = _build_luna_model_args(settings)
 
-    assert RAG_AGENT_PLANNER_MODEL == "gpt-5.6-luna"
+    assert RAG_AGENT_PLANNER_MODEL == "gpt-6-luna"
     assert RAG_AGENT_PLANNER_REASONING_EFFORT == "low"
-    assert args["model"] == "gpt-5.6-luna"
+    assert args["model"] == "gpt-6-luna"
     assert args["max_completion_tokens"] == 256
     assert args["use_responses_api"] is True
 

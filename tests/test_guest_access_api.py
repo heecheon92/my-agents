@@ -311,7 +311,7 @@ def test_guest_prompt_cap_applies_to_chat_runs(monkeypatch) -> None:  # noqa: AN
     assert limited.json()["code"] == "guest_prompt_limit_reached"
 
 
-@pytest.mark.parametrize("model", ["gpt-5.6-sol", "gpt-6.1-sol"])
+@pytest.mark.parametrize("model", ["gpt-6.2-sol", "gpt-6.2-astra"])
 def test_guest_reasoning_preferences_are_fixed_by_the_server(monkeypatch, model) -> None:  # noqa: ANN001
     monkeypatch.setenv("MY_AGENTS_OPENAI_MODEL", model)
     client = _client(monkeypatch)

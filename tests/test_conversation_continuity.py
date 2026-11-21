@@ -34,9 +34,9 @@ def test_summarization_preference_catalog_and_reset(monkeypatch, model):
     _signup_login(client, "summary@example.com")
     catalog = client.get("/capabilities/summarization-models").json()
     assert [item["id"] for item in catalog["models"]] == [
-        "gpt-6.1-sol",
+        "gpt-6.2-sol",
         "gpt-6-luna",
-        "gpt-6-astra",
+        "gpt-6.2-astra",
     ]
     assert catalog["recommended_model"] == catalog["default_model"] == "gpt-6-luna"
     selected = client.patch("/summarization/preferences", json={"summarization_model": model})
@@ -66,7 +66,7 @@ def test_guest_summary_preference_locked(monkeypatch):
     assert client.get("/capabilities/summarization-models").json()["customizable"] is False
     assert (
         client.patch(
-            "/summarization/preferences", json={"summarization_model": "gpt-6-astra"}
+            "/summarization/preferences", json={"summarization_model": "gpt-6.2-astra"}
         ).status_code
         == 403
     )
@@ -216,7 +216,7 @@ def test_new_original_retention_is_seven_days(monkeypatch):
 def test_automatic_original_recall_without_resubmitting_ids(monkeypatch):
     client, provider = workspace_client(monkeypatch)
     workspace_login(client)
-    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.1-sol"})
+    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.2-sol"})
     conversation_id = client.post("/conversations", json={"title": "Recall"}).json()["id"]
     attachment = client.post(
         f"/conversations/{conversation_id}/attachments",
@@ -235,7 +235,7 @@ def test_automatic_original_recall_without_resubmitting_ids(monkeypatch):
     assert second.status_code == 200, second.text
     assert second.json()["attachments"][0]["id"] == attachment["id"]
     assert second.json()["assistant_model"] == get_settings().document_workspace_model
-    assert provider.reasoning == ("standard", "none")
+    assert provider.reasoning == ("standard", "low")
     events = client.get(
         f"/conversations/{conversation_id}/runs/{second.json()['run_id']}/events"
     ).json()
@@ -246,7 +246,7 @@ def test_automatic_original_recall_without_resubmitting_ids(monkeypatch):
     )
     assert third.status_code == 200
     assert third.json()["attachments"] == []
-    assert third.json()["assistant_model"] == "gpt-6.1-sol"
+    assert third.json()["assistant_model"] == "gpt-6.2-sol"
     messages = client.get(f"/conversations/{conversation_id}/messages").json()
     assert messages[2]["attachments"] == []
 

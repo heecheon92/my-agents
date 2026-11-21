@@ -1,6 +1,6 @@
 # Implementation tracking
 
-Last updated: 2026-10-18
+Last updated: 2026-11-21
 Status owner: repo-tracked source of truth for cross-machine agent handoff
 
 This is the portable implementation/status record, independent of machine-local agent sessions.
@@ -26,6 +26,24 @@ Use this file to answer: **"What should we do next?"** without first re-reading 
 - When work becomes terminal, update current behavior docs, compact substantive history under `docs/completed/`, replace active detail with a concise checked index row, remove stale gap/priority language, and update `ROADMAP.md` in the same change.
 - Existing historical material is grandfathered and may be compacted incrementally; do not perform a large archive migration while handling an unrelated task.
 - Do not use this file for secrets, local `.env` values, or machine-specific runtime state.
+
+## Assistant model version retirement
+
+- [ ] **Implemented locally (2026-11-21); hosted migration and rollout pending:** every Luna, Sol,
+  and Astra reference now uses the latest version of its line. The catalog is `gpt-6-luna`,
+  `gpt-6.2-sol`, `gpt-6.2-astra` (all three exposed, picker order `gpt-6.2-sol`, `gpt-6-luna`,
+  `gpt-6.2-astra`). `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-6-sol`, `gpt-6.1-sol`, and `gpt-6-astra`
+  are rejected as preferences. Code defaults for `MY_AGENTS_OPENAI_MODEL` and
+  `MY_AGENTS_DOCUMENT_WORKSPACE_MODEL` are `gpt-6.2-sol` (were `gpt-5.6-sol`); the fixed RAG
+  tool-selection model is `gpt-6-luna` (was `gpt-5.6-luna`). Migration `20261121_0044` moves saved
+  assistant/summarization preferences to the successors and must be applied before startup; its
+  downgrade is a no-op.
+  Operator note: an environment that still sets `MY_AGENTS_GUEST_ASSISTANT_MODEL` to a retired ID
+  fails settings validation at startup; `MY_AGENTS_OPENAI_MODEL` and
+  `MY_AGENTS_DOCUMENT_WORKSPACE_MODEL` overrides keep working with any provider ID.
+  Not done: hosted migration, deployment, live provider call, frontend catalog refetch. Pro mode
+  for the GPT-6.2 models is an application assumption.
+  [Contract](./product-chat-service/35-assistant-model-preferences.md#2026-11-21-retirement-of-earlier-model-versions).
 
 ## Session decision evidence
 
@@ -99,7 +117,7 @@ Do **not** position it as production-ready or broadly self-serve yet. The main b
 - Uses LangGraph `StateGraph` with explicit classification and response nodes.
 - Classification is deterministic.
 - Product graph now runs a source-selection gate before private KB retrieval; OpenAI mode can use a thin multilingual LLM decision, while deterministic mode keeps an offline fallback and explicit no-retrieval result for bypassed turns.
-- After private-knowledge delegation, the RAG Agent now uses fixed `gpt-5.6-luna` standard/low tool selection to choose focused authorized chunk search or comprehensive document reading. Deterministic mode, invalid tool output, and provider failure retain an offline semantic fallback. The comprehensive branch resolves one authorized personal/group document, prepares bounded coverage, recalls memory, and answers through `respond_full_document`; normal questions stay on focused retrieval.
+- After private-knowledge delegation, the RAG Agent now uses fixed `gpt-6-luna` standard/low tool selection to choose focused authorized chunk search or comprehensive document reading. Deterministic mode, invalid tool output, and provider failure retain an offline semantic fallback. The comprehensive branch resolves one authorized personal/group document, prepares bounded coverage, recalls memory, and answers through `respond_full_document`; normal questions stay on focused retrieval.
 - Graph version `general-assistant-checkpoint-v2` keeps only compact IDs, retrieval snapshots, offsets, and coverage metadata in persisted execution state; raw full-document text is re-read inside the response node and is not checkpointed.
 - OpenAI-backed response generation uses `langchain-openai` / `ChatOpenAI` by default.
 - Deterministic mode remains available for tests and offline smoke checks.

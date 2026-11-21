@@ -14,7 +14,7 @@ flowchart LR
     Guest -->|No| Resolve["request / replay value or selected model default"]
     Resolve --> Check{"Standard mode or Pro-supported model?"}
     Check -->|No| Error["400 reasoning_mode_not_supported"]
-    Check -->|Yes| Normalize["Model compatibility: minimal / GPT-6.1 Sol none to low"]
+    Check -->|Yes| Normalize["Model compatibility: minimal to low; GPT-6.2 Sol/Astra none to low"]
     Normalize --> Persist["Persist effective pair on agent_runs"]
     Fixed --> Normalize
     Persist --> Provider["Final OpenAI response call"]
@@ -34,27 +34,25 @@ flowchart LR
 ```
 
 - `reasoning_mode`: `standard | pro`; omitted means `standard`.
-- `reasoning_effort`: `none | minimal | low | medium | high | xhigh | max`; omitted means the selected chat/workspace model's application-owned default effort from `my_agents/model_defaults.py`. All six API-supported models currently use the application seed `medium`; the retired `MY_AGENTS_OPENAI_REASONING_EFFORT` environment variable is ignored.
-- For GPT-5.6 and GPT-6 models, `minimal` is accepted as a compatibility alias and normalized to `low` before run persistence and provider calls. This applies to chat, document workspace, replay inheritance, and server defaults (including guests). GPT-6.1 Sol and Astra additionally map `none` to `low`. Responses and events report the effective effort.
+- `reasoning_effort`: `none | minimal | low | medium | high | xhigh | max`; omitted means the selected chat/workspace model's application-owned default effort from `my_agents/model_defaults.py`. All three API-supported models currently use the application seed `medium`; the retired `MY_AGENTS_OPENAI_REASONING_EFFORT` environment variable is ignored.
+- For every API-supported model, `minimal` is accepted as a compatibility alias and normalized to `low` before run persistence and provider calls. This applies to chat, document workspace, replay inheritance, and server defaults (including guests). GPT-6.2 Sol and GPT-6.2 Astra additionally map `none` to `low`; GPT-6 Luna preserves `none`. Responses and events report the effective effort.
 - Mode and effort are independent.
-- `pro` is supported for all six models, including GPT-6.1 Sol and Astra; existing GPT-5.6/GPT-6 compatibility is preserved. A model without Pro support fails before a user message or run is stored with HTTP 400 and `code=reasoning_mode_not_supported`.
+- `pro` is accepted for all three API-supported models. For GPT-6.2 Sol and GPT-6.2 Astra this is an application assumption carried over from their predecessors; their official model pages do not confirm pro mode. A model without Pro support fails before a user message or run is stored with HTTP 400 and `code=reasoning_mode_not_supported`.
 
 The completed run response, run-detail response, run summaries, and display-safe `run_started` event return the effective `reasoning_mode` and `reasoning_effort`. Replay uses explicit replay fields when supplied; otherwise it inherits the original run's effective pair. Historical rows and events migrate to `standard` plus `medium`.
 
 ## Application model defaults
 
 `my_agents/model_defaults.py` maintains the model-to-default map. These are editable application defaults, initially seeded from provider guidance.
-The provider pages name `medium` for the Luna/Sol models; Astra uses the application's `medium` seed. Verified from official model pages on
-2026-09-30:
+The GPT-6 Luna page names `medium` (verified from the official model page on 2026-09-30). The GPT-6.2 Sol
+and GPT-6.2 Astra pages (checked 2026-11-21) name no default, so both use the application's
+`medium` seed:
 
 | Supported model | Application default effort (initial seed) |
 | --- | --- |
-| [gpt-5.6-luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna) | `medium` |
 | [gpt-6-luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | `medium` |
-| [gpt-6-sol](https://developers.openai.com/api/docs/models/gpt-6-sol) | `medium` |
-| [gpt-5.6-sol](https://developers.openai.com/api/docs/models/gpt-5.6-sol) | `medium` |
-| [gpt-6.1-sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) | `medium` |
-| [gpt-6-astra](https://developers.openai.com/api/docs/models/gpt-6-astra) | `medium` (application seed) |
+| [gpt-6.2-sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) | `medium` (application seed) |
+| [gpt-6.2-astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) | `medium` (application seed) |
 
 The deployment fallback remains environment-driven. Changing `MY_AGENTS_OPENAI_MODEL` and restarting
 selects the deployment fallback. Registered users may save a model preference; attachment runs use `MY_AGENTS_DOCUMENT_WORKSPACE_MODEL` independently.
@@ -84,13 +82,16 @@ resolve that model's policy before enabling it; do not silently rewrite the publ
 
 | Configured model family | Requested effort | Effective effort |
 | --- | --- | --- |
-| GPT-5.6 | `minimal` | `low` |
-| GPT-6 | `minimal` | `low` |
-| GPT-6.1 Sol / GPT-6 Astra | `none` or `minimal` | `low` |
+| GPT-6 Luna | `minimal` | `low` |
+| GPT-6.2 Sol / GPT-6.2 Astra | `none` or `minimal` | `low` |
+| Retired GPT-5.6 and GPT-6 Luna/Sol IDs (compatibility only) | `minimal` | `low` |
+| Retired GPT-6.1 Sol / GPT-6 Astra (compatibility only) | `none` or `minimal` | `low` |
 | Supported models | Other values | Unchanged by the current normalizer |
 | Other models | Any value | Unchanged; this is not a provider-support guarantee |
 
-GPT-6 Astra also maps `none` to `low` when selectable as an assistant model.
+The official GPT-6.2 Sol and GPT-6.2 Astra pages state that the API rejects effort `none`.
+The retired IDs left the selectable catalog on 2026-11-21. Their mappings remain only because an
+operator environment value or an already-admitted pinned run may still carry one.
 Compatibility mappings are provider constraints; application default effort remains editable.
 
 Normalization runs after request/replay/default/guest policy and surface-model selection,
@@ -115,7 +116,7 @@ Guests cannot raise or lower either setting. The backend ignores guest-submitted
 The effective pair applies to the final answer generation call:
 
 - ordinary chat uses `ChatOpenAI` with the Responses API request-level `reasoning` object;
-- attachment turns pass the same object to GPT-5.6 Sol through the isolated document-workspace adapter;
+- attachment turns pass the same object to the workspace model (default GPT-6.2 Sol) through the isolated document-workspace adapter;
 - the internal source-selection gate uses a server-owned decision provider; Jev ignores browser reasoning preferences. The OpenAI source-selection rollback keeps standard mode and the chat model's application default. The internal RAG tool selector retains its explicit standard/low workload policy.
 
 Raw chain-of-thought is never requested, stored, or returned. These settings control provider computation only. OpenAI documents that `pro` performs more model work and can increase latency and token usage; product credit enforcement remains a separate usage-ledger concern.

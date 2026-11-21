@@ -620,7 +620,7 @@ def test_checkpointed_document_selection_interrupts_and_resumes_same_run(monkeyp
     client = _client(monkeypatch, graph)  # type: ignore[arg-type]
     _signup_login(client, "checkpoint-document-selection@example.com")
     assert (
-        client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.1-sol"}).status_code
+        client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.2-sol"}).status_code
         == 200
     )
     kb_id = _create_knowledge_base(client, "Checkpointed selection KB")
@@ -650,9 +650,11 @@ def test_checkpointed_document_selection_interrupts_and_resumes_same_run(monkeyp
 
     assert interrupted.status_code == 202
     pending = interrupted.json()
-    assert pending["assistant_model"] == "gpt-6.1-sol"
+    assert pending["assistant_model"] == "gpt-6.2-sol"
     assert (
-        client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"}).status_code
+        client.patch(
+            "/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"}
+        ).status_code
         == 200
     )
     assert pending["status"] == "waiting_for_input"
@@ -762,8 +764,8 @@ def test_checkpointed_document_selection_interrupts_and_resumes_same_run(monkeyp
 
     assert resumed.status_code == 200
     completed = resumed.json()
-    assert completed["assistant_model"] == "gpt-6.1-sol"
-    assert provider_models[-1] == "gpt-6.1-sol"
+    assert completed["assistant_model"] == "gpt-6.2-sol"
+    assert provider_models[-1] == "gpt-6.2-sol"
     assert completed["status"] == "completed"
     assert completed["run_id"] == pending["run_id"]
     assert completed["citations"] == []
@@ -2610,6 +2612,9 @@ def test_conversation_run_excludes_disabled_user_memory(monkeypatch) -> None:  #
         ("gpt-6-sol", "minimal"),
         ("gpt-6.1-sol", "minimal"),
         ("gpt-6.1-sol", "none"),
+        ("gpt-6.2-sol", "minimal"),
+        ("gpt-6.2-sol", "none"),
+        ("gpt-6.2-astra", "none"),
     ],
 )
 def test_unsupported_effort_is_persisted_as_low_and_replayed(monkeypatch, model, effort) -> None:  # noqa: ANN001

@@ -18,7 +18,7 @@ from my_agents.reasoning import openai_reasoning_payload
 from my_agents.reasoning_summaries import bounded_reasoning_summary
 from my_agents.settings import Settings, get_settings
 
-RAG_AGENT_PLANNER_MODEL = "gpt-5.6-luna"
+RAG_AGENT_PLANNER_MODEL = "gpt-6-luna"
 RAG_AGENT_PLANNER_REASONING_MODE = "standard"
 RAG_AGENT_PLANNER_REASONING_EFFORT = "low"
 

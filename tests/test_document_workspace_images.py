@@ -65,14 +65,14 @@ def test_image_upload_and_workspace_execution_preserve_original_bytes(
     assert attachment["category"] == "image" and attachment["content_type"] == mime
     assert attachment["extension"] == extension
     assert list(provider.uploaded.values()) == [data]
-    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6-astra"})
+    client.patch("/assistant/preferences", json={"assistant_model": "gpt-6.2-astra"})
     response = client.post(
         f"/conversations/{conversation_id}/runs",
         json={"message": "Describe the picture", "attachment_ids": [attachment["id"]]},
     )
     assert response.status_code == 200, response.text
     assert provider.image_file_ids == ["file-1"]
-    assert response.json()["assistant_model"] == "gpt-5.6-sol"
+    assert response.json()["assistant_model"] == "gpt-6.2-sol"
 
 
 def test_generic_mime_image_is_detected_without_changing_its_bytes(monkeypatch):
